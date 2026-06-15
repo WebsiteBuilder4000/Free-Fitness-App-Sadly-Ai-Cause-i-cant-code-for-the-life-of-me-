@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=0.85,maximum-scale=1">
+<title>PushYourself — RPG Fitness</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+  --bg:      #050a05;
+  --bg2:     #080f08;
+  --card:    #0b180b;
+  --card2:   #101e10;
+  --border:  rgba(0,255,80,0.12);
+  --glow:    #00ff50;
+  --glow2:   #00cc40;
+  --glowdim: rgba(0,255,80,0.15);
+  --red:     #ff3a3a;
+  --gold:    #f5c842;
+  --gold2:   #fde68a;
+  --cyan:    #00e5ff;
+  --purple:  #b040ff;
+  --text:    #d4f5d4;
+  --muted:   #4a6b4a;
+  --rank-color: #00ff50;
+}
+
+* { box-sizing:border-box; margin:0; padding:0; }
+
+body {
+  font-family:'Inter',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Lucide Icon Standard Scaling Overrides */
+.lucide-icon {
+  width: 1.25em;
+  height: 1.25em;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ── SCAN LINE OVERLAY ── */
+body::after {
+  content:'';
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.04) 2px,rgba(0,0,0,0.04) 4px);
+  pointer-events:none; z-index:9999;
+}
+
+/* ── BG CANVAS ── */
+#bg-canvas {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  pointer-events:none; z-index:0; opacity:0.6;
+}
+
+.app {
+  position:relative; z-index:1;
+  max-width:520px; margin:0 auto;
+  padding:0 0 90px;
+}
+
+/* ── GLOWING HEADER ── */
+.header {
+  background:linear-gradient(180deg,rgba(5,15,5,0.97) 0%,transparent 100%);
+  padding:14px 14px 8px;
+  position:sticky; top:0; z-index:50;
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+.header-top {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
+}
+.game-title {
+  font-family:'Orbitron',monospace;
+  font-size:20px; font-weight:900;
+  color:var(--glow);
+  text-shadow:0 0 20px var(--glow),0 0 40px var(--glow2);
+  letter-spacing:3px;
+  animation:titlePulse 3s ease-in-out infinite;
+}
+@keyframes titlePulse {
+  0%,100%{text-shadow:0 0 20px var(--glow),0 0 40px var(--glow2);}
+  50%{text-shadow:0 0 30px var(--glow),0 0 60px var(--glow2),0 0 80px rgba(0,255,80,0.3);}
+}
+.streak-badge {
+  background:linear-gradient(135deg,#7f1d1d,#991b1b);
+  border:1px solid rgba(255,58,58,0.4);
+  border-radius:20px; padding:4px 12px;
+  font-size:12px; font-weight:700;
+  display:flex; align-items:center; gap:6px;
+  box-shadow:0 0 14px rgba(255,58,58,0.35);
+  color:#fca5a5;
+}
+
+/* ── REBIRTH BANNER ── */
+.rebirth-banner {
+  display:none;
+  margin:0 12px 10px;
+  background:linear-gradient(135deg,rgba(176,64,255,0.15),rgba(0,255,80,0.1));
+  border:1px solid rgba(176,64,255,0.5);
+  border-radius:16px; padding:12px 16px;
+  text-align:center;
+  box-shadow:0 0 20px rgba(176,64,255,0.2);
+  animation:rebirthGlow 2s ease-in-out infinite;
+}
+@keyframes rebirthGlow {
+  0%,100%{box-shadow:0 0 20px rgba(176,64,255,0.2);}
+  50%{box-shadow:0 0 35px rgba(176,64,255,0.4),0 0 50px rgba(0,255,80,0.1);}
+}
+.rebirth-banner.visible { display:block; }
+.rebirth-title {
+  font-family:'Orbitron',monospace; font-size:14px; font-weight:900;
+  color:var(--purple); text-shadow:0 0 15px var(--purple); margin-bottom:6px;
+}
+.rebirth-btn {
+  background:linear-gradient(135deg,var(--purple),#6d28d9);
+  border:none; border-radius:10px; padding:8px 20px;
+  color:#fff; font-family:'Rajdhani',sans-serif;
+  font-size:15px; font-weight:700; cursor:pointer;
+  box-shadow:0 0 18px rgba(176,64,255,0.4);
+  transition:all 0.2s;
+}
+.rebirth-btn:hover { transform:scale(1.04); }
+.rebirth-count {
+  font-size:11px; color:rgba(176,64,255,0.8); margin-top:5px;
+}
+
+/* ── RANK CARD ── */
+.rank-card {
+  margin:10px 12px 10px;
+  background:linear-gradient(135deg,var(--card),var(--card2));
+  border:1px solid var(--border);
+  border-radius:20px; padding:18px;
+  position:relative; overflow:hidden;
+  box-shadow:0 0 30px rgba(0,255,80,0.05);
+}
+.rank-card::before {
+  content:''; position:absolute; top:-50%; left:-50%;
+  width:200%; height:200%;
+  background:conic-gradient(from 0deg,transparent 30%,rgba(0,255,80,0.04) 50%,transparent 70%);
+  animation:rankGlow 5s linear infinite;
+}
+@keyframes rankGlow { to{transform:rotate(360deg);} }
+.rank-card::after {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,var(--glow),transparent);
+  animation:scanLine 3s linear infinite;
+}
+@keyframes scanLine {
+  0%{opacity:0.3;} 50%{opacity:1;} 100%{opacity:0.3;}
+}
+
+/* ── AVATAR ── */
+.rank-top {
+  display:flex; align-items:center; gap:16px; margin-bottom:14px;
+}
+.avatar-container {
+  position:relative; flex-shrink:0;
+  width:90px; height:90px;
+}
+.avatar-ring {
+  position:absolute; inset:0; border-radius:50%;
+  border:2px solid var(--rank-color);
+  box-shadow:0 0 20px var(--rank-color),inset 0 0 20px rgba(0,255,80,0.05);
+  animation:ringPulse 2s ease-in-out infinite;
+}
+@keyframes ringPulse {
+  0%,100%{box-shadow:0 0 15px var(--rank-color),inset 0 0 15px rgba(0,255,80,0.05);}
+  50%{box-shadow:0 0 30px var(--rank-color),0 0 50px rgba(0,255,80,0.2),inset 0 0 20px rgba(0,255,80,0.1);}
+}
+.avatar-canvas {
+  width:90px; height:90px; border-radius:50%;
+  background:radial-gradient(circle at 40% 30%,rgba(0,255,80,0.08),transparent);
+}
+
+.rank-info { flex:1; position:relative; z-index:1; }
+.rank-badge-text {
+  font-family:'Orbitron',monospace;
+  font-size:40px; font-weight:900;
+  color:var(--rank-color);
+  text-shadow:0 0 25px currentColor,0 0 50px currentColor;
+  line-height:1;
+}
+.rank-title {
+  font-size:12px; color:var(--muted);
+  font-weight:600; text-transform:uppercase;
+  letter-spacing:1.5px; margin-top:2px;
+}
+.level-text {
+  font-family:'Rajdhani',sans-serif;
+  font-size:22px; font-weight:700;
+  color:var(--text); margin-top:4px;
+}
+.rebirth-stars {
+  font-size:11px; color:var(--purple);
+  text-shadow:0 0 8px var(--purple);
+}
+
+/* ── XP BAR ── */
+.xp-section { position:relative; z-index:1; }
+.xp-labels {
+  display:flex; justify-content:space-between;
+  margin-bottom:6px; font-size:12px;
+}
+.xp-bar-outer {
+  height:14px; background:rgba(0,255,80,0.05);
+  border-radius:10px; overflow:hidden;
+  border:1px solid rgba(0,255,80,0.1);
+  position:relative;
+}
+.xp-bar-fill {
+  height:100%;
+  background:linear-gradient(90deg,#00661a,#00ff50,#80ffb4);
+  border-radius:10px;
+  transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 0 14px var(--glow);
+  position:relative;
+}
+.xp-bar-fill::after {
+  content:'';
+  position:absolute; top:0; left:0; right:0; bottom:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent);
+  animation:shimmer 2s infinite;
+}
+@keyframes shimmer {
+  0%{transform:translateX(-100%)} 100%{transform:translateX(300%)}
+}
+
+.combo-banner {
+  text-align:center; margin-top:10px;
+  font-family:'Orbitron',monospace;
+  font-size:12px; font-weight:700; color:var(--gold);
+  display:none; padding:6px;
+  background:rgba(245,200,66,0.08); border-radius:8px;
+  border:1px solid rgba(245,200,66,0.2);
+}
+.combo-banner.visible { display:block; }
+.combo-num {
+  font-size:22px; color:var(--gold2);
+  animation:comboPulse 0.5s ease;
+}
+@keyframes comboPulse { 0%{transform:scale(1.5)} 100%{transform:scale(1)} }
+
+/* ── STATS GRID ── */
+.stats-grid {
+  display:grid; grid-template-columns:repeat(3,1fr);
+  gap:7px; margin:0 12px 10px;
+}
+.stat-chip {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:10px 6px;
+  text-align:center;
+  transition:all 0.2s;
+}
+.stat-chip:hover {
+  border-color:var(--glow); box-shadow:0 0 12px rgba(0,255,80,0.12);
+}
+.stat-chip .s-icon { font-size:18px; margin-bottom:5px; color:var(--glow); display:flex; justify-content:center; }
+.stat-chip .s-val {
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px; font-weight:700; color:var(--text);
+}
+.stat-chip .s-label { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px; }
+
+/* ── SECTION HEADER ── */
+.section-hdr {
+  padding:4px 16px 8px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:13px; font-weight:700;
+  color:var(--glow2); text-transform:uppercase; letter-spacing:2px;
+  display:flex; align-items:center; gap:8px;
+  text-shadow:0 0 8px rgba(0,255,80,0.3);
+}
+.section-hdr::after {
+  content:''; flex:1; height:1px;
+  background:linear-gradient(90deg,var(--border),transparent);
+}
+
+/* ── WORKOUT CARD ── */
+.workout-card {
+  margin:0 12px 10px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:15px;
+}
+
+.exercise-tabs {
+  display:flex; gap:6px; margin-bottom:8px;
+  overflow-x:auto; scrollbar-width:none; padding-bottom:2px;
+}
+.exercise-tabs::-webkit-scrollbar { display:none; }
+.ex-tab {
+  flex-shrink:0;
+  background:rgba(0,255,80,0.03); border:1px solid var(--border);
+  border-radius:10px; padding:6px 10px;
+  cursor:pointer; transition:all 0.2s;
+  font-size:11px; font-weight:600;
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  color:var(--muted); min-width:54px;
+}
+.ex-tab.selected {
+  background:rgba(0,255,80,0.1);
+  border-color:var(--glow); color:var(--text);
+  box-shadow:0 0 14px rgba(0,255,80,0.2);
+}
+
+/* Workout Slider Styles */
+.workout-slider-container {
+  margin-bottom: 14px;
+  background: rgba(0, 255, 80, 0.02);
+  border: 1px solid rgba(0, 255, 80, 0.08);
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+.workout-slider-hdr {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.workout-slider-hdr span:last-child {
+  color: var(--gold);
+}
+.workout-slider {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 255, 80, 0.1);
+  outline: none;
+  cursor: pointer;
+}
+.workout-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--glow);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 8px var(--glow);
+  transition: transform 0.1s;
+}
+.workout-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+.workout-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--glow);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 8px var(--glow);
+  transition: transform 0.1s;
+}
+
+.input-row { display:flex; gap:8px; margin-bottom:10px; }
+.input-group { flex:1; }
+.input-group label {
+  font-size:10px; color:var(--muted); font-weight:600;
+  text-transform:uppercase; letter-spacing:0.5px;
+  display:block; margin-bottom:4px;
+}
+.input-group input, .input-group select {
+  width:100%; background:rgba(0,255,80,0.04);
+  border:1px solid var(--border); color:var(--text);
+  border-radius:10px; padding:9px 12px;
+  font-size:16px; font-family:'Inter',sans-serif;
+  outline:none; transition:border-color 0.2s;
+  -webkit-appearance:none;
+}
+.input-group input:focus, .input-group select:focus {
+  border-color:var(--glow);
+  box-shadow:0 0 12px rgba(0,255,80,0.2);
+}
+
+.timer-section { display:none; }
+.timer-section.show { display:block; }
+.timer-display {
+  text-align:center; padding:14px;
+  background:rgba(0,255,80,0.05); border-radius:14px;
+  margin-bottom:10px;
+  border:1px solid rgba(0,255,80,0.1);
+}
+.timer-time {
+  font-family:'Orbitron',monospace;
+  font-size:44px; font-weight:700;
+  color:var(--glow); line-height:1;
+  text-shadow:0 0 20px var(--glow);
+}
+.timer-btn-row { display:flex; gap:8px; }
+
+.log-btn {
+  width:100%; padding:14px;
+  background:linear-gradient(135deg,#004d18,#00801f);
+  border:1px solid var(--glow); border-radius:14px; color:var(--glow);
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px; font-weight:700;
+  cursor:pointer; letter-spacing:2px;
+  transition:all 0.2s;
+  box-shadow:0 0 20px rgba(0,255,80,0.2),0 4px 15px rgba(0,0,0,0.4);
+  text-shadow:0 0 10px var(--glow);
+}
+.log-btn:active { transform:scale(0.97); }
+.log-btn:hover { box-shadow:0 0 35px rgba(0,255,80,0.4),0 4px 20px rgba(0,0,0,0.4); }
+
+.delete-all-btn {
+  background: linear-gradient(135deg, #4c0519, #9f1239);
+  border: 1px solid var(--red);
+  color: #fda4af;
+  text-shadow: 0 0 8px var(--red);
+  box-shadow: 0 0 15px rgba(255, 58, 58, 0.15);
+}
+.delete-all-btn:hover {
+  box-shadow: 0 0 25px rgba(255, 58, 58, 0.35);
+}
+
+.xp-preview {
+  text-align:center; font-size:12px;
+  color:var(--gold); margin-top:8px;
+  font-weight:600; min-height:18px;
+  text-shadow:0 0 8px rgba(245,200,66,0.4);
+}
+
+/* ── QUESTS ── */
+.quest-card {
+  margin:0 12px 10px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:18px; overflow:hidden;
+}
+.quest-item {
+  padding:11px 14px; border-bottom:1px solid rgba(0,255,80,0.05);
+  display:flex; align-items:center; gap:12px;
+}
+.quest-item:last-child { border-bottom:none; }
+.quest-icon { flex-shrink:0; display:flex; align-items:center; justify-content:center; width:24px; height:24px; }
+.quest-info { flex:1; min-width:0; }
+.quest-name { font-size:13px; font-weight:600; margin-bottom:2px; }
+.quest-desc { font-size:10px; color:var(--muted); }
+.quest-prog-bar {
+  height:4px; background:rgba(0,255,80,0.08);
+  border-radius:4px; margin-top:4px; overflow:hidden;
+}
+.quest-prog-fill {
+  height:100%; border-radius:4px;
+  background:linear-gradient(90deg,var(--glow2),#80ffb4);
+  transition:width 0.5s ease;
+  box-shadow:0 0 6px var(--glow);
+}
+.quest-reward {
+  font-size:11px; font-weight:700; color:var(--gold);
+  flex-shrink:0; text-align:right;
+  text-shadow:0 0 6px rgba(245,200,66,0.3);
+}
+.quest-complete { opacity:0.5; }
+
+/* ── BOSS BATTLE ── */
+.boss-card {
+  margin:0 12px 10px;
+  background:linear-gradient(135deg,rgba(255,58,58,0.06),rgba(176,64,255,0.06));
+  border:1px solid rgba(255,58,58,0.25);
+  border-radius:20px; padding:15px;
+  position:relative; overflow:hidden;
+}
+.boss-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,var(--red),var(--purple));
+  animation:bossLine 2s ease-in-out infinite;
+}
+@keyframes bossLine {
+  0%,100%{opacity:0.6;} 50%{opacity:1;}
+}
+.boss-header {
+  display:flex; align-items:center; gap:12px; margin-bottom:14px;
+}
+.boss-avatar {
+  width:62px; height:62px; border-radius:14px;
+  background:linear-gradient(135deg,rgba(255,58,58,0.15),rgba(176,64,255,0.15));
+  border:2px solid rgba(255,58,58,0.4);
+  display:flex; align-items:center; justify-content:center;
+  color: var(--red);
+  animation:bossBreath 2s ease-in-out infinite;
+}
+@keyframes bossBreath {
+  0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(255,58,58,0.5));}
+  50%{transform:scale(1.06);filter:drop-shadow(0 0 18px rgba(255,58,58,0.8));}
+}
+.boss-name {
+  font-family:'Orbitron',monospace;
+  font-size:14px; font-weight:700; color:var(--red);
+  margin-bottom:2px; text-shadow:0 0 10px var(--red);
+}
+.boss-subtitle { font-size:10px; color:var(--muted); }
+.boss-hp-bar-outer {
+  height:10px; background:rgba(255,255,255,0.05);
+  border-radius:8px; overflow:hidden; margin-top:7px;
+}
+.boss-hp-fill {
+  height:100%; border-radius:8px;
+  background:linear-gradient(90deg,#ff3a3a,#f97316);
+  transition:width 0.8s ease;
+  box-shadow:0 0 10px rgba(255,58,58,0.5);
+}
+.boss-tasks { margin-top:10px; }
+.boss-task {
+  display:flex; align-items:center; gap:10px;
+  padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.04);
+  font-size:12px;
+}
+.boss-task:last-child { border-bottom:none; }
+.boss-task-check { display:flex; align-items:center; justify-content:center; }
+.boss-task-prog {
+  font-family:'Rajdhani',sans-serif;
+  font-size:12px; font-weight:600;
+  color:var(--muted); margin-left:auto;
+}
+.boss-task.done { opacity:0.6; }
+.boss-task.done .boss-task-check { color:var(--glow); }
+.boss-locked { text-align:center; padding:18px; color:var(--muted); font-size:12px; }
+.boss-locked .lock-icon { font-size:24px; margin-bottom:7px; color:var(--muted); display:flex; justify-content:center; }
+
+/* ── PVP SYSTEM ── */
+.pvp-card {
+  margin:0 12px 10px;
+  background:linear-gradient(135deg,rgba(0,229,255,0.06),rgba(176,64,255,0.06));
+  border:1px solid rgba(0,229,255,0.2);
+  border-radius:20px; padding:15px;
+  position:relative; overflow:hidden;
+}
+.pvp-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+}
+.pvp-title {
+  font-family:'Orbitron',monospace; font-size:14px; font-weight:700;
+  color:var(--cyan); text-shadow:0 0 12px var(--cyan); margin-bottom:12px;
+}
+.pvp-opponents {
+  display:flex; flex-direction:column; gap:8px;
+}
+.pvp-opponent {
+  display:flex; align-items:center; gap:12px;
+  background:rgba(0,229,255,0.04); border:1px solid rgba(0,229,255,0.1);
+  border-radius:12px; padding:10px 12px;
+  cursor:pointer; transition:all 0.2s;
+}
+.pvp-opponent:hover {
+  border-color:var(--cyan); box-shadow:0 0 12px rgba(0,229,255,0.15);
+}
+.pvp-opp-avatar { color: var(--cyan); display:flex; align-items:center; }
+.pvp-opp-info { flex:1; }
+.pvp-opp-name { font-size:13px; font-weight:700; color:var(--text); }
+.pvp-opp-rank {
+  font-family:'Orbitron',monospace; font-size:10px;
+  color:var(--muted); margin-top:1px;
+}
+.pvp-opp-power { font-size:12px; color:var(--cyan); font-weight:700; }
+.pvp-fight-btn {
+  background:linear-gradient(135deg,rgba(0,229,255,0.15),rgba(176,64,255,0.15));
+  border:1px solid var(--cyan); border-radius:8px;
+  color:var(--cyan); font-family:'Rajdhani',sans-serif;
+  font-size:13px; font-weight:700; padding:6px 12px; cursor:pointer;
+  transition:all 0.2s;
+}
+.pvp-fight-btn:hover { background:rgba(0,229,255,0.2); }
+
+/* ── PVP BATTLE OVERLAY ── */
+.pvp-overlay {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.9); z-index:800;
+  display:none; align-items:center; justify-content:center;
+  flex-direction:column; text-align:center; padding:20px;
+}
+.pvp-overlay.show { display:flex; }
+.pvp-battle-title {
+  font-family:'Orbitron',monospace; font-size:22px; font-weight:900;
+  color:var(--cyan); text-shadow:0 0 20px var(--cyan);
+  margin-bottom:20px; animation:battlePulse 1s ease-in-out infinite;
+}
+@keyframes battlePulse {
+  0%,100%{text-shadow:0 0 20px var(--cyan);}
+  50%{text-shadow:0 0 40px var(--cyan),0 0 60px rgba(0,229,255,0.4);}
+}
+.pvp-fighters {
+  display:flex; align-items:center; gap:20px; margin-bottom:24px; width:100%; max-width:380px;
+}
+.pvp-fighter {
+  flex:1; background:rgba(0,255,80,0.06); border:1px solid var(--border);
+  border-radius:16px; padding:16px 10px; text-align:center;
+}
+.pvp-fighter.enemy { background:rgba(255,58,58,0.06); border-color:rgba(255,58,58,0.2); }
+.pvp-fighter-icon { margin-bottom:6px; color: var(--glow); display:flex; justify-content:center; }
+.pvp-fighter.enemy .pvp-fighter-icon { color: var(--red); }
+.pvp-fighter-name { font-size:12px; font-weight:700; color:var(--text); }
+.pvp-fighter-power { font-family:'Orbitron',monospace; font-size:16px; font-weight:900; color:var(--glow); }
+.pvp-fighter.enemy .pvp-fighter-power { color:var(--red); }
+.pvp-vs {
+  font-family:'Orbitron',monospace; font-size:28px; font-weight:900;
+  color:var(--gold); text-shadow:0 0 20px var(--gold);
+}
+.pvp-hp-bars { width:100%; max-width:380px; margin-bottom:20px; }
+.pvp-hp-label { font-size:11px; color:var(--muted); margin-bottom:4px; text-align:left; }
+.pvp-hp-outer {
+  height:18px; border-radius:10px; overflow:hidden;
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1);
+  margin-bottom:8px;
+}
+.pvp-hp-inner {
+  height:100%; border-radius:10px; transition:width 0.4s ease;
+}
+.pvp-hp-inner.player { background:linear-gradient(90deg,#00661a,#00ff50); box-shadow:0 0 10px var(--glow); }
+.pvp-hp-inner.enemy  { background:linear-gradient(90deg,#7f1d1d,#ff3a3a); box-shadow:0 0 10px var(--red); }
+.pvp-log {
+  width:100%; max-width:380px; max-height:120px; overflow-y:auto;
+  background:rgba(0,0,0,0.4); border:1px solid var(--border);
+  border-radius:12px; padding:10px; margin-bottom:16px;
+  font-size:12px; text-align:left; color:var(--muted);
+  scrollbar-width:thin;
+}
+.pvp-log-line { padding:2px 0; }
+.pvp-log-line.player { color:var(--glow); }
+.pvp-log-line.enemy  { color:var(--red); }
+.pvp-log-line.event  { color:var(--gold); font-weight:700; }
+.pvp-action-btn {
+  background:linear-gradient(135deg,#004d18,#00801f);
+  border:1px solid var(--glow); border-radius:12px;
+  color:var(--glow); font-family:'Rajdhani',sans-serif;
+  font-size:17px; font-weight:700; padding:12px 28px;
+  cursor:pointer; margin:4px;
+  box-shadow:0 0 18px rgba(0,255,80,0.2);
+  transition:all 0.2s;
+}
+.pvp-action-btn:hover { box-shadow:0 0 30px rgba(0,255,80,0.4); }
+.pvp-action-btn:disabled { opacity:0.5; cursor:not-allowed; }
+.pvp-close-btn {
+  background:transparent; border:1px solid var(--muted);
+  border-radius:10px; color:var(--muted);
+  font-size:13px; padding:8px 20px; cursor:pointer; margin-top:10px;
+}
+
+/* ── CITY CANVAS ── */
+.city-container {
+  margin:0 12px 10px;
+  border-radius:20px; overflow:hidden;
+  border:1px solid var(--border);
+  position:relative;
+  background:#020902;
+}
+.city-canvas { display:block; width:100%; height:180px; }
+.city-rank-label {
+  position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+  font-family:'Orbitron',monospace; font-size:11px; font-weight:700;
+  color:var(--glow); text-shadow:0 0 10px var(--glow);
+  background:rgba(0,0,0,0.6); padding:3px 10px; border-radius:8px;
+  pointer-events:none;
+}
+
+/* ── ACHIEVEMENTS ── */
+.ach-grid {
+  display:grid; grid-template-columns:repeat(3,1fr);
+  gap:7px; margin:0 12px 10px;
+}
+.ach-item {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:11px 7px;
+  text-align:center; position:relative;
+  transition:all 0.3s;
+}
+.ach-item.locked { opacity:0.3; filter:grayscale(1); }
+.ach-item.unlocked {
+  border-color:rgba(0,255,80,0.4);
+  box-shadow:0 0 14px rgba(0,255,80,0.12);
+}
+.ach-item .ach-icon { margin-bottom:6px; color: var(--gold); display:flex; justify-content:center; }
+.ach-item .ach-name {
+  font-size:9px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.3px;
+  color:var(--text); line-height:1.2;
+}
+.ach-item .ach-desc { font-size:9px; color:var(--muted); margin-top:2px; }
+.ach-new-badge {
+  position:absolute; top:-4px; right:-4px;
+  background:var(--red); border-radius:50%;
+  width:16px; height:16px; font-size:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; color:#fff;
+}
+
+/* ── STATS ── */
+.stat-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 14px; border-bottom:1px solid rgba(0,255,80,0.05);
+}
+.stat-row:last-child { border-bottom:none; }
+.stat-row-label { font-size:12px; color:var(--muted); }
+.stat-row-val {
+  font-family:'Rajdhani',sans-serif;
+  font-size:16px; font-weight:700; color:var(--glow);
+  text-shadow:0 0 8px rgba(0,255,80,0.3);
+}
+.graph-container {
+  margin:0 12px 10px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:18px; padding:14px;
+}
+.graph-title {
+  font-size:11px; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;
+}
+canvas.chart { width:100%!important; height:130px!important; }
+
+/* ── LOG PANEL ── */
+.log-item {
+  display:flex; align-items:flex-start; gap:10px;
+  padding:9px 14px; border-bottom:1px solid rgba(0,255,80,0.04);
+}
+.log-dot {
+  width:8px; height:8px; border-radius:50%;
+  background:var(--glow); margin-top:5px; flex-shrink:0;
+  box-shadow:0 0 6px var(--glow);
+}
+.log-text { flex:1; font-size:12px; line-height:1.4; display:flex; align-items:center; gap:6px; }
+.log-text .lucide-icon { color: var(--glow); flex-shrink:0; }
+.log-xp { font-size:11px; color:var(--gold); font-weight:700; flex-shrink:0; }
+.log-time { font-size:10px; color:var(--muted); }
+
+/* ── RANK LADDER ── */
+.rank-ladder {
+  margin:0 12px 10px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:18px; overflow:hidden;
+}
+.rank-ladder-item {
+  display:flex; align-items:center; gap:10px;
+  padding:9px 13px; border-bottom:1px solid rgba(0,255,80,0.04);
+  font-size:11px;
+}
+.rank-ladder-item:last-child { border-bottom:none; }
+.rank-ladder-item.current {
+  background:rgba(0,255,80,0.06); border-left:3px solid var(--glow);
+}
+.rank-ladder-item.achieved { opacity:0.4; }
+.rl-badge {
+  font-family:'Orbitron',monospace; font-size:13px; font-weight:700;
+  width:40px; text-align:center; flex-shrink:0;
+}
+.rl-info { flex:1; }
+.rl-name { font-weight:600; font-size:11px; }
+.rl-lvl { font-size:10px; color:var(--muted); }
+
+/* ── RANK UP OVERLAY ── */
+@keyframes rankUpAnim {
+  0%{opacity:0;transform:scale(0.3) rotate(-15deg)}
+  50%{opacity:1;transform:scale(1.15) rotate(3deg)}
+  80%{transform:scale(0.95) rotate(-1deg)}
+  100%{transform:scale(1) rotate(0)}
+}
+.rank-up-overlay {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.9); z-index:1000;
+  display:none; align-items:center; justify-content:center;
+  flex-direction:column; text-align:center; padding:20px;
+}
+.rank-up-overlay.show { display:flex; }
+.rup-badge {
+  font-family:'Orbitron',monospace;
+  font-size:70px; font-weight:900;
+  animation:rankUpAnim 0.7s ease;
+  text-shadow:0 0 50px currentColor;
+  margin-bottom:10px;
+  display:flex; justify-content:center;
+}
+.rup-title {
+  font-family:'Orbitron',monospace; font-size:20px; font-weight:700;
+  color:var(--glow);
+  text-shadow:0 0 25px var(--glow);
+  margin-bottom:6px;
+}
+.rup-sub { font-size:13px; color:var(--muted); margin-bottom:22px; max-width:280px; }
+.rup-close {
+  background:linear-gradient(135deg,#004d18,#00801f);
+  border:1px solid var(--glow); border-radius:50px; color:var(--glow);
+  font-family:'Orbitron',monospace; font-size:12px; font-weight:700;
+  padding:10px 24px; cursor:pointer; letter-spacing:1px;
+}
+
+/* ── CONFETTI EFFECT ── */
+.confetti-piece {
+  position:fixed; width:8px; height:8px; top:-10px; z-index:1001;
+  animation:fall linear forwards; border-radius:2px;
+}
+@keyframes fall {
+  0% { transform:translateY(0) rotate(0deg); opacity:1; }
+  100% { transform:translateY(105vh) rotate(720deg); opacity:0; }
+}
+
+/* ── NAVBAR BOTTOM FIXED ── */
+.navbar {
+  position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+  width:100%; max-width:520px; background:rgba(5,15,5,0.95);
+  backdrop-filter:blur(15px); border-top:1px solid var(--border);
+  display:flex; justify-content:space-around; padding:8px 0; z-index:100;
+}
+.tab-btn {
+  background:transparent; border:none; color:var(--muted);
+  font-family:'Rajdhani',sans-serif; font-size:12px; font-weight:600;
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  cursor:pointer; position:relative; min-width:60px; transition:color 0.2s;
+}
+.tab-btn.active { color:var(--glow); }
+.tab-btn .t-icon { font-size:20px; display:flex; justify-content:center; }
+.tab-btn.active::after {
+  content:''; position:absolute; top:-8px; left:25%; width:50%; height:2px;
+  background:var(--glow); box-shadow:0 0 10px var(--glow);
+}
+
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+
+/* ── CHARTS WRAPPERS ── */
+.charts-grid { display:flex; flex-direction:column; gap:10px; }
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="rank-up-overlay" id="rankUpOverlay">
+  <div class="rup-badge" id="rupBadge">👑</div>
+  <div class="rup-title" id="rupTitle">RANK UP!</div>
+  <div class="rup-sub" id="rupSub">You've reached a new rank!</div>
+  <button class="rup-close" onclick="closeRankUp()">⚡ CONTINUE</button>
+</div>
+
+<div class="pvp-overlay" id="pvpOverlay">
+  <div class="pvp-battle-title">⚔️ PVP BATTLE</div>
+  <div class="pvp-fighters">
+    <div class="pvp-fighter">
+      <div class="pvp-fighter-icon" id="pvpPlayerIcon"></div>
+      <div class="pvp-fighter-name">YOU</div>
+      <div class="pvp-fighter-power" id="pvpPlayerPower">0</div>
+    </div>
+    <div class="pvp-vs">VS</div>
+    <div class="pvp-fighter enemy">
+      <div class="pvp-fighter-icon" id="pvpEnemyIcon"></div>
+      <div class="pvp-fighter-name" id="pvpEnemyName">Enemy</div>
+      <div class="pvp-fighter-power" id="pvpEnemyPower">0</div>
+    </div>
+  </div>
+  <div class="pvp-hp-bars">
+    <div class="pvp-hp-label">Your HP</div>
+    <div class="pvp-hp-outer"><div class="pvp-hp-inner player" id="pvpPlayerHP" style="width:100%"></div></div>
+    <div class="pvp-hp-label" id="pvpEnemyHPLabel">Enemy HP</div>
+    <div class="pvp-hp-outer"><div class="pvp-hp-inner enemy" id="pvpEnemyHP" style="width:100%"></div></div>
+  </div>
+  <div class="pvp-log" id="pvpLog"></div>
+  <div>
+    <button class="pvp-action-btn" id="pvpAttackBtn" onclick="pvpAttack()">⚡ ATTACK</button>
+    <button class="pvp-action-btn" id="pvpSpecialBtn" style="background:linear-gradient(135deg,#5b21b6,#7c3aed); border-color:#a78bfa; color:#f5f3ff;" onclick="pvpSpecial()">💥 SPECIAL</button>
+  </div>
+  <button class="pvp-close-btn" id="pvpCloseBtn" style="display:none;" onclick="closePvp()">CLOSE</button>
+</div>
+
+<div class="app">
+
+  <div class="tab-panel active" id="tab-home">
+    <div class="header">
+      <div class="header-top">
+        <span class="game-title">PUSH YOURSELF</span>
+        <div class="streak-badge" id="streakBadge"></div>
+      </div>
+    </div>
+    
+    <div class="rebirth-banner" id="rebirthBanner">
+      <div class="rebirth-title">🌟 REBIRTH AVAILABLE 🌟</div>
+      <button class="rebirth-btn" onclick="executeRebirth()">INITIATE SYSTEM REBIRTH</button>
+      <div class="rebirth-count" id="rebirthCount">Rebirth Multiplier: 0%</div>
+    </div>
+
+    <div class="rank-card">
+      <div class="rank-top">
+        <div class="avatar-container">
+          <div class="avatar-ring" id="avatarRing"></div>
+          <canvas class="avatar-canvas" id="avatarCanvas"></canvas>
+        </div>
+        <div class="rank-info">
+          <div class="rank-badge-text" id="rankBadge">Z1</div>
+          <div class="rank-title" id="rankTitle">E-Rank Recruit</div>
+          <div class="level-text" id="levelText">LEVEL 1</div>
+          <div class="rebirth-stars" id="rebirthStars"></div>
+        </div>
+      </div>
+      <div class="xp-section">
+        <div class="xp-labels">
+          <span style="color:var(--muted); font-weight:500;">TELEMETRY XP INTEGRATION</span>
+          <span id="xpLabel" style="font-family:'Orbitron',monospace; color:var(--glow); font-weight:700;">0 / 60 XP</span>
+        </div>
+        <div class="xp-bar-outer">
+          <div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div>
+        </div>
+        <div class="combo-banner" id="comboBanner">⚡ MULTIPLIER STREAK BURST ACTIVE: <span class="combo-num" id="comboNum">1.0</span>x</div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-chip">
+        <div class="s-icon" id="sIconWeight"></div>
+        <div class="s-val" id="statWeight">0kg</div>
+        <div class="s-label">Load Cleared</div>
+      </div>
+      <div class="stat-chip">
+        <div class="s-icon" id="sIconRep"></div>
+        <div class="s-val" id="statReps">0</div>
+        <div class="s-label">Reps Dispatched</div>
+      </div>
+      <div class="stat-chip">
+        <div class="s-icon" id="sIconCardio"></div>
+        <div class="s-val" id="statCardio">0.0<span style="font-size:10px">km</span></div>
+        <div class="s-label">Distance Cleared</div>
+      </div>
+    </div>
+
+    <div class="section-hdr">TACTICAL AREA SANDBOX</div>
+    <div class="city-container">
+      <canvas class="city-canvas" id="cityCanvas"></canvas>
+      <div class="city-rank-label" id="cityRankLabel">Z1 — Infrastructure Cleared: 0%</div>
+    </div>
+
+    <div class="section-hdr">DAILY MAIN OBJECTIVES</div>
+    <div class="quest-card" id="questList"></div>
+
+    <div class="section-hdr">RANK BOSS ENCOUNTER</div>
+    <div id="bossSection"></div>
+
+    <div class="section-hdr">SYNCHRONOUS PVP SIMULATION</div>
+    <div class="pvp-card">
+      <div class="pvp-title">ACTIVE LADDER THREATS</div>
+      <div class="pvp-opponents" id="pvpList"></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-workout">
+    <div class="header"><span class="game-title">WORKOUT LOGGING</span></div>
+    <div style="padding:10px 0 0;" class="section-hdr">TELEMETRY ENTRY NODE</div>
+    <div class="workout-card">
+      
+      <div class="workout-slider-container">
+        <div class="workout-slider-hdr">
+          <span>Browse Workouts Slider</span>
+          <span id="sliderActiveLabel">Push-ups</span>
+        </div>
+        <input type="range" min="0" max="4" value="0" class="workout-slider" id="workoutRangeSlider" oninput="handleSliderChange(this.value)">
+      </div>
+
+      <div class="exercise-tabs" id="exerciseTabs"></div>
+      
+      <div id="repInputs">
+        <div class="input-row">
+          <div class="input-group">
+            <label id="repsLabel">Reps</label>
+            <input type="number" id="repsInput" placeholder="0" min="0" oninput="updateXpPreview()">
+          </div>
+          <div class="input-group" id="kgGroup">
+            <label>Weight (kg)</label>
+            <input type="number" id="kgInput" placeholder="0" min="0" oninput="updateXpPreview()">
+          </div>
+          <div class="input-group" id="setsGroup">
+            <label>Sets</label>
+            <select id="setsInput" onchange="updateXpPreview()">
+              <option value="1">1 set</option>
+              <option value="2">2 sets</option>
+              <option value="3">3 sets</option>
+              <option value="4">4 sets</option>
+              <option value="5">5 sets</option>
+              <option value="6">6 sets</option>
+              <option value="8">8 sets</option>
+              <option value="10">10 sets</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <div id="cardioInputs" style="display:none;">
+        <div class="input-row">
+          <div class="input-group">
+            <label id="distLabel">Distance (km)</label>
+            <input type="number" id="distInput" placeholder="0.0" step="0.1" min="0" oninput="updateXpPreview()">
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-section" id="timerSection">
+        <div class="timer-display">
+          <div class="timer-time" id="timerTime">00:00</div>
+        </div>
+        <div class="timer-btn-row" style="margin-bottom:10px;">
+          <button class="log-btn" id="timerToggleBtn" style="background:linear-gradient(135deg,#1e3a8a,#2563eb); border-color:#3b82f6; font-size:14px; padding:10px;" onclick="toggleTimer()">START TIMER</button>
+          <button class="log-btn" style="background:linear-gradient(135deg,#374151,#4b5563); border-color:#6b7280; font-size:14px; padding:10px;" onclick="resetTimer()">RESET</button>
+        </div>
+      </div>
+
+      <button class="log-btn" onclick="logWorkout()">TRANSMIT WORKOUT LOG</button>
+      <div class="xp-preview" id="xpPreview"></div>
+    </div>
+    
+    <div class="section-hdr" id="historyHeaderSection"></div>
+    <div class="quest-card" id="logPanel"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-achievements">
+    <div class="header"><span class="game-title">SYSTEM TRIUMPHS</span></div>
+    <div style="padding:10px 0 0;" class="section-hdr">EARNED RECOGNITION KEYS</div>
+    <div class="ach-grid" id="achievementsGrid"></div>
+    <div class="section-hdr">EVOLUTION INDEX PROTOCOL</div>
+    <div class="rank-ladder" id="rankLadder"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-stats">
+    <div class="header"><span class="game-title">ANALYTICS ENGINE</span></div>
+    <div style="padding:10px 0 0;" class="section-hdr">HISTORICAL METRIC ARRAYS</div>
+    <div class="quest-card" style="margin-bottom:10px;">
+      <div class="stat-row"><span class="stat-row-label">Operational Index Tier</span><span class="stat-row-val" id="statRowRank">-</span></div>
+      <div class="stat-row"><span class="stat-row-label">System Lifespan Scale</span><span class="stat-row-val" id="statRowLevel">-</span></div>
+      <div class="stat-row"><span class="stat-row-label">Total Allocated Workloads</span><span class="stat-row-val" id="statRowLogs">-</span></div>
+      <div class="stat-row"><span class="stat-row-label">Continuous Operations Link</span><span class="stat-row-val" id="statRowStreak">-</span></div>
+      <div class="stat-row"><span class="stat-row-label">Max Operational Multiplier</span><span class="stat-row-val" id="statRowCombo">-</span></div>
+      <div class="stat-row"><span class="stat-row-label">Simulated Arena Victories</span><span class="stat-row-val" id="statRowPvp">-</span></div>
+      <div class="stat-row"><span class="stat-row-label">Anomalies Overturned</span><span class="stat-row-val" id="statRowBosses">-</span></div>
+      <div class="stat-row"><span class="stat-row-label">Sub-Orbital System Cycles</span><span class="stat-row-val" id="statRowRebirths">-</span></div>
+    </div>
+    <div class="charts-grid">
+      <div class="graph-container"><div class="graph-title">7-DAY ENERGY ALLOCATION (XP)</div><canvas class="chart" id="chartWeekly"></canvas></div>
+      <div class="graph-container"><div class="graph-title">LIFETIME PROTOCOL DISPERSION</div><canvas class="chart" id="chartExercise"></canvas></div>
+    </div>
+
+    <div class="section-hdr" style="margin-top:15px; color:var(--red);">DANGER ZONE</div>
+    <div class="workout-card" style="border-color: rgba(255, 58, 58, 0.25); background: rgba(255, 58, 58, 0.02);">
+      <div style="font-size: 11px; color: var(--muted); margin-bottom: 10px; line-height: 1.4;">
+        CRITICAL WARNING: Executing this core directive will purge all historical data arrays, level metrics, combat achievements, and Local/Cookie cache files permanently.
+      </div>
+      <button class="log-btn delete-all-btn" onclick="deleteAllProgress()">⚠️ DELETE ALL PROGRESS</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="navbar">
+  <button class="tab-btn active" onclick="switchTab('home', this)"><div class="t-icon" id="nIconHome"></div>Home</button>
+  <button class="tab-btn" onclick="switchTab('workout', this)"><div class="t-icon" id="nIconWorkout"></div>Log</button>
+  <button class="tab-btn" onclick="switchTab('achievements', this)"><div class="t-icon" id="nIconAch"></div>Triumphs</button>
+  <button class="tab-btn" onclick="switchTab('stats', this)"><div class="t-icon" id="nIconStats"></div>Analytics</button>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// SVG VECTOR GLYPH ICONS SYSTEM MAP
+// ════════════════════════════════════════
+const Icons = {
+  home: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+  dumbbell: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18.5 15.5 3.5-3.5L18.5 8.5 15 12z"/><path d="m8.5 18.5 3.5 3.5 3.5-3.5-3.5-3.5z"/><path d="M12 15 8.5 18.5 5 15l3.5-3.5z"/><path d="m9 3.5 3.5 3.5L9 10.5 5.5 7z"/></svg>`,
+  zap: `<svg class="lucide-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  trophy: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34"/><path d="M12 2a6 6 0 0 1 6 6v3.5c0 2.5-2 4.5-4.5 4.5h-3C8 16 6 14.5 6 12V8a6 6 0 0 1 6-6z"/></svg>`,
+  chart: `<svg class="lucide-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+  flame: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+  swords: `<svg class="lucide-icon" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 21 3 21 6 14.5 12.5"/><line x1="13" y1="5" x2="19" y2="11"/></svg>`,
+  skull: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-10 10c0 2.8 1.1 5.3 3 7.1V22h4v-2h2v2h4v-2h2v2h4v-2.9c1.9-1.8 3-4.3 3-7.1a10 10 0 0 0-10-10z"/><circle cx="8" cy="11" r="1"/><circle cx="16" cy="11" r="1"/><path d="M12 16v-2"/></svg>`,
+  shield: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  lock: `<svg class="lucide-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+  crown: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z"/><path d="M5 20h14"/></svg>`,
+  footprints: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="M4 16v-2.38C4 11.5 5.88 9.85 6 7.07l.07-1.01C6.18 4.66 7.33 3.5 8.74 3.5c1.55 0 2.76 1.35 2.59 2.89l-.26 2.31C11 10.5 11.85 12 11.85 13.73V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M12.15 13.73V11.5c0-2.2 1.88-3.85 2-6.63l.07-1.01C14.33 2.46 15.48 1.3 16.89 1.3c1.4 0 2.56 1.16 2.67 2.56l.07 1.01c.12 2.78 2 4.43 2 6.63v2.23a2 2 0 0 1-2 2h-3.85a2 2 0 0 1-2-2z"/></svg>`,
+  activity: `<svg class="lucide-icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+  target: `<svg class="lucide-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
+  checkCircle: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+  circle: `<svg class="lucide-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>`,
+  user: `<svg class="lucide-icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+  bot: `<svg class="lucide-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>`
+};
+
+document.getElementById('nIconHome').innerHTML = Icons.home;
+document.getElementById('nIconWorkout').innerHTML = Icons.dumbbell;
+document.getElementById('nIconAch').innerHTML = Icons.trophy;
+document.getElementById('nIconStats').innerHTML = Icons.chart;
+document.getElementById('sIconWeight').innerHTML = Icons.dumbbell;
+document.getElementById('sIconRep').innerHTML = Icons.zap;
+document.getElementById('sIconCardio').innerHTML = Icons.activity;
+
+// ════════════════════════════════════════
+// MASTER static BALANCING TABLES
+// ════════════════════════════════════════
+const EXERCISES = [
+  { id:'push',   label:'Push-ups',   icon:'dumbbell', type:'rep',    xpPer:1.4,  weightMul:0.15 },
+  { id:'pull',   label:'Pull-ups',   icon:'zap',      type:'rep',    xpPer:4.0,  weightMul:0.25 },
+  { id:'squat',  label:'Squats',     icon:'shield',   type:'rep',    xpPer:1.0,  weightMul:0.12 },
+  { id:'run',    label:'Running',    icon:'footprints',type:'cardio', xpPer:140.0, unit:'km' },
+  { id:'plank',  label:'Plank Core', icon:'activity',  type:'timed',  xpPer:0.6,   unit:'sec' }
+];
+
+const DAILY_QUESTS = [
+  { id:'q1', name:'Upper-Body Pulse',  desc:'Log 35 reps of Push-ups or Pull-ups combined.', target:35,  ex:'push', reward:40 },
+  { id:'q2', name:'Aerobic Fleet',     desc:'Log 3.0km total distance across telemetry runs.', target:3,   ex:'run',  reward:60 },
+  { id:'q3', name:'Isokinetic Hold',   desc:'Secure 90 seconds of cumulative core planks.', target:90,  ex:'plank',reward:35 }
+];
+
+const BOSSES = [
+  { rank:'Z', name:'Cyber-Viper Drone',   icon:'activity',  tasks:[{ex:'push',target:40,label:'Push-ups'},{ex:'squat',target:40,label:'Squats'}], reward:150 },
+  { rank:'Y', name:'Giga-Titan Mech',     icon:'skull',     tasks:[{ex:'pull',target:20,label:'Pull-ups'},{ex:'run',target:4,label:'Run (km)'}], reward:350 },
+  { rank:'X', name:'Vector Dreadnought',   icon:'target',    tasks:[{ex:'push',target:100,label:'Push-ups'},{ex:'plank',target:180,label:'Plank (s)'}], reward:650 },
+  { rank:'W', name:'Absolute Zero Apex',  icon:'crown',     tasks:[{ex:'pull',target:45,label:'Pull-ups'},{ex:'run',target:8,label:'Run (km)'}], reward:1200 }
+];
+
+const PVP_OPPONENTS = [
+  { id:'p1', name:'SynthAdept_44',    icon:'bot',  rankIdx:1,  powerMul:0.95, xpWin:80,   xpLoss:20 },
+  { id:'p2', name:'Kinetik_Warrior',  icon:'user', rankIdx:3,  powerMul:1.08, xpWin:140,  xpLoss:35 },
+  { id:'p3', name:'Overload_Prime',   icon:'bot',  rankIdx:5,  powerMul:1.25, xpWin:220,  xpLoss:55 },
+  { id:'p4', name:'Quantum_Ghost',    icon:'user', rankIdx:8,  powerMul:1.45, xpWin:320,  xpLoss:80 },
+  { id:'p5', name:'ZeroPoint_Titan',  icon:'skull',rankIdx:12, powerMul:1.90, xpWin:500,  xpLoss:125 }
+];
+
+const RANKS = [
+  { minLvl:1,  letter:'Z', tier:1, name:'E-Rank Recruit',      char:'🧑', color:'#6b7280' },
+  { minLvl:3,  letter:'Z', tier:2, name:'Vanguard Initiate',    char:'🥷', color:'#4b5563' },
+  { minLvl:6,  letter:'Z', tier:3, name:'Iron Shell',           char:'🛡️', color:'#374151' },
+  { minLvl:9,  letter:'Y', tier:1, name:'D-Rank Operative',     char:'🏹', color:'#10b981' },
+  { minLvl:12, letter:'Y', tier:2, name:'Shadow Stalker',       char:'🐺', color:'#059669' },
+  { minLvl:15, letter:'Y', tier:3, name:'Ashen Warrior',        char:'⚔️', color:'#047857' },
+  { minLvl:18, letter:'X', tier:1, name:'C-Rank Slayer',        char:'🧙', color:'#3b82f6' },
+  { minLvl:21, letter:'X', tier:2, name:'Rune Fighter',         char:'🔮', color:'#2563eb' },
+  { minLvl:24, letter:'X', tier:3, name:'Flame Champion',       char:'🔥', color:'#1d4ed8' },
+  { minLvl:27, letter:'W', tier:1, name:'B-Rank Elite',         char:'🦁', color:'#f59e0b' },
+  { minLvl:30, letter:'W', tier:2, name:'Void Berserker',       char:'🌪️', color:'#d97706' },
+  { minLvl:33, letter:'W', tier:3, name:'Thunder Lord',         char:'⚡', color:'#b45309' },
+  { minLvl:36, letter:'V', tier:1, name:'A-Rank Master',        char:'👑', color:'#ec4899' },
+  { minLvl:40, letter:'S', tier:1, name:'S-Rank Immortal Paragon',char:'🌌', color:'#b040ff' }
+];
+
+const ACHIEVEMENTS = [
+  { id:'first',       name:'System Ignition',   desc:'Log your initial telemetry entry.', icon:'zap',        check: d => d.logs.length >= 1 },
+  { id:'streak5',     name:'Unbroken Current',  desc:'Maintain a consecutive 5-Day loop.', icon:'flame',      check: d => d.streak >= 5 },
+  { id:'push100',     name:'Hydraulic Force',   desc:'Execute 100 push-ups lifetime.',     icon:'dumbbell',   check: d => (d.ex?.push||0) >= 100 },
+  { id:'runMarathon', name:'Sub-Orbital Cruise', desc:'Log a cumulative 42.2km run workload.',icon:'footprints', check: d => (d.ex?.run||0) >= 42.2 },
+  { id:'bossSlayer',  name:'Anomaly Cleared',   desc:'Overturn your first Rank Boss.',     icon:'skull',      check: d => d.bossesDefeated >= 1 },
+  { id:'pvpChamp',    name:'Arena Superior',    desc:'Defeat 10 synchronous PVP threats.', icon:'swords',     check: d => d.pvpWins >= 10 }
+];
+
+// ════════════════════════════════════════
+// DATABASE STATE & PERSISTENCE MANAGEMENT
+// ════════════════════════════════════════
+const SAVE_KEY = 'pushyourself_rpg_v1';
+
+function defaultState() {
+  return {
+    level: 1, xp: 0, streak: 0, lastLogDate: null,
+    totalWeight: 0, totalReps: 0, totalCardio: 0,
+    logs: [], ex: {}, weeklyXP: { Mon:0, Tue:0, Wed:0, Thu:0, Fri:0, Sat:0, Sun:0 },
+    achievements: [], rebirths: 0, rebirthActive: false, pvpWins: 0, bossesDefeated: 0,
+    maxCombo: 1, maxPlankSec: 0, weightedWorkouts: 0, comboExpiry: 0,
+    bossDayProgress: {}, bossesWon: [], questDate: null, questsCompleted: {}
+  };
+}
+
+function coreSave(state) {
+  return {
+    level: state.level, xp: state.xp, streak: state.streak, lastLogDate: state.lastLogDate,
+    totalWeight: state.totalWeight, totalReps: state.totalReps, totalCardio: state.totalCardio,
+    ex: state.ex, weeklyXP: state.weeklyXP, achievements: state.achievements, rebirths: state.rebirths,
+    rebirthActive: state.rebirthActive, pvpWins: state.pvpWins, bossesDefeated: state.bossesDefeated,
+    maxCombo: state.maxCombo, maxPlankSec: state.maxPlankSec, weightedWorkouts: state.weightedWorkouts, comboExpiry: state.comboExpiry
+  };
+}
+
+function setCookie(name, val, mins=2628000) {
+  const d = new Date(); d.setTime(d.getTime() + (mins*60*1000));
+  document.cookie = `${name}=${encodeURIComponent(val)};expires=${d.toUTCString()};path=/;SameSite=Strict`;
+}
+
+function getCookie(name) {
+  const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+  return v ? decodeURIComponent(v[2]) : null;
+}
+
+function loadSave() {
+  try { const ls = localStorage.getItem(SAVE_KEY); if(ls) return Object.assign(defaultState(), JSON.parse(ls)); } catch(e){}
+  try { const ck = getCookie(SAVE_KEY + '_core'); if(ck) return Object.assign(defaultState(), JSON.parse(ck)); } catch(e){}
+  return defaultState();
+}
+
+let d = loadSave();
+
+function getRankInfo(level) {
+  let r = RANKS[0];
+  for(let i=RANKS.length-1; i>=0; i--) { if(level >= RANKS[i].minLvl) { r=RANKS[i]; break; } }
+  return r;
+}
+function getRankIdx(level) {
+  for(let i=RANKS.length-1; i>=0; i--) { if(level >= RANKS[i].minLvl) return i; }
+  return 0;
+}
+function xpNeeded(level) {
+  const base = 60 + (level - 1) * 15;
+  let cost = Math.min(base, 800);
+  if(d.rebirthActive) cost = Math.round(cost * 1.5);
+  return cost;
+}
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch(e){}
+  setCookie(SAVE_KEY + '_core', JSON.stringify(coreSave(d)));
+}
+
+// ════════════════════════════════════════
+// CORE MECHANICS LOOP ENGINE
+// ════════════════════════════════════════
+function checkStreak() {
+  const today = new Date().toDateString();
+  if(!d.lastLogDate) { d.streak = 1; return; }
+  if(d.lastLogDate === today) return;
+  const last = new Date(d.lastLogDate); const current = new Date(today);
+  const diff = (current - last) / (1000*60*60*24);
+  if(diff <= 1.1) d.streak++; else d.streak = 1;
+}
+
+function getComboMultiplier() {
+  if(!d.comboExpiry || Date.now() > d.comboExpiry) return 1.0;
+  const count = d.logs.filter(l => l.timestamp > (Date.now() - 45*60*1000)).length;
+  const mul = 1.0 + Math.min(2.0, count * 0.15);
+  if(mul > d.maxCombo) d.maxCombo = parseFloat(mul.toFixed(2));
+  return parseFloat(mul.toFixed(2));
+}
+
+function addXP(amount) {
+  const combo = getComboMultiplier(); const gained = Math.round(amount * combo);
+  d.xp += gained; d.comboExpiry = Date.now() + 45*60*1000;
+  if(combo > 1) {
+    const el = document.getElementById('comboBanner');
+    if(el) { el.classList.add('visible'); setTimeout(()=>el.classList.remove('visible'), 2500); }
+  }
+  let leveled = false;
+  while(d.xp >= xpNeeded(d.level)) { d.xp -= xpNeeded(d.level); d.level++; leveled = true; }
+  if(leveled) { save(); setTimeout(() => showRankUp(getRankInfo(d.level), false), 350); }
+  const day = new Date().toLocaleDateString('en',{weekday:'short'});
+  d.weeklyXP[day] = (d.weeklyXP[day]||0) + gained;
+  return { gained, combo };
+}
+
+// ════════════════════════════════════════
+// WORKOUT LOGGER EXECUTION
+// ════════════════════════════════════════
+let currentEx = EXERCISES[0];
+let timerInterval=null, timerSeconds=0, timerRunning=false;
+
+function handleSliderChange(index) {
+  const ex = EXERCISES[parseInt(index)];
+  if(ex) selectExercise(ex.id);
+}
+
+function selectExercise(id) {
+  currentEx = EXERCISES.find(e => e.id === id);
+  document.querySelectorAll('.ex-tab').forEach(t => t.classList.remove('selected'));
+  const activeTab = document.getElementById('tab-ex-' + id);
+  if(activeTab) activeTab.classList.add('selected');
+  
+  // Sync range slider position
+  const idx = EXERCISES.findIndex(e => e.id === id);
+  document.getElementById('workoutRangeSlider').value = idx;
+  document.getElementById('sliderActiveLabel').textContent = currentEx.label;
+
+  // Setup view configurations
+  document.getElementById('repInputs').style.display = (currentEx.type==='rep') ? 'block' : 'none';
+  document.getElementById('cardioInputs').style.display = (currentEx.type==='cardio') ? 'block' : 'none';
+  document.getElementById('timerSection').style.display = (currentEx.type==='timed') ? 'block' : 'none';
+  
+  updateXpPreview();
+}
+
+function updateXpPreview() {
+  const exDef = currentEx; let xp = 0;
+  if(exDef.type === 'rep') {
+    const reps = parseFloat(document.getElementById('repsInput').value)||0;
+    const kg = parseFloat(document.getElementById('kgInput').value)||0;
+    const sets = parseInt(document.getElementById('setsInput').value)||1;
+    xp = (reps * exDef.xpPer + kg * exDef.weightMul) * sets;
+  } else if(exDef.type === 'cardio') {
+    const dist = parseFloat(document.getElementById('distInput').value)||0;
+    xp = dist * exDef.xpPer;
+  } else if(exDef.type === 'timed') {
+    xp = timerSeconds * exDef.xpPer;
+  }
+  const combo = getComboMultiplier(); const total = Math.round(xp * combo);
+  document.getElementById('xpPreview').innerHTML = total > 0 ? `Estimated Gain: +${total} XP (incl. ${combo}x Multiplier)` : '';
+}
+
+function toggleTimer() {
+  const btn = document.getElementById('timerToggleBtn');
+  if(!timerRunning) {
+    timerRunning = true; btn.textContent = 'HALT DIRECTIVE'; btn.style.background = 'linear-gradient(135deg,#991b1b,#7f1d1d)';
+    timerInterval = setInterval(() => { timerSeconds++; document.getElementById('timerTime').textContent = formatTime(timerSeconds); updateXpPreview(); }, 1000);
+  } else {
+    timerRunning = false; btn.textContent = 'RESUME DIRECTIVE'; btn.style.background = 'linear-gradient(135deg,#1e3a8a,#2563eb)'; clearInterval(timerInterval);
+  }
+}
+function resetTimer() { timerRunning = false; clearInterval(timerInterval); timerSeconds = 0; document.getElementById('timerTime').textContent = '00:00'; document.getElementById('timerToggleBtn').textContent = 'START TIMER'; document.getElementById('timerToggleBtn').style.background = 'linear-gradient(135deg,#1e3a8a,#2563eb)'; updateXpPreview(); }
+function formatTime(s) { const m=Math.floor(s/60); const sec=s%60; return `${m<10?'0':''}${m}:${sec<10?'0':''}${sec}`; }
+
+function logWorkout() {
+  const exDef = currentEx;
+  let reps = parseFloat(document.getElementById('repsInput').value)||0;
+  const kg = parseFloat(document.getElementById('kgInput').value)||0;
+  const sets= parseInt(document.getElementById('setsInput').value)||1;
+  let dist = parseFloat(document.getElementById('distInput').value)||0;
+
+  if(exDef.type==='timed') {
+    if(timerSeconds<5){alert('Start the timer and exercise first!');return;} reps=timerSeconds;
+    if(exDef.id==='plank' && timerSeconds>d.maxPlankSec) d.maxPlankSec=timerSeconds;
+    resetTimer();
+  } else if(exDef.type==='cardio') {
+    if(dist<=0){alert('Enter distance!');return;} reps=dist;
+  } else {
+    if(reps<=0){alert('Enter reps!');return;} reps=reps*sets;
+  }
+
+  if(!d.ex) d.ex={}; d.ex[exDef.id]=(d.ex[exDef.id]||0)+reps;
+  if(kg>0) d.weightedWorkouts++;
+  const today=new Date().toDateString();
+  if(!d.bossDayProgress) d.bossDayProgress={}; if(!d.bossDayProgress[today]) d.bossDayProgress[today]={};
+  d.bossDayProgress[today][exDef.id]=(d.bossDayProgress[today][exDef.id]||0)+reps;
+
+  let baseXP=0;
+  if(exDef.type==='rep') baseXP=reps*exDef.xpPer+kg*(exDef.weightMul||0);
+  if(exDef.type==='cardio') baseXP=reps*exDef.xpPer;
+  if(exDef.type==='timed') baseXP=(reps/60)*exDef.xpPer*60;
+
+  checkStreak();
+  const {gained,combo}=addXP(Math.round(baseXP));
+  let logText='';
+  if(exDef.type==='timed') logText=`${Icons[exDef.icon]} <span>${exDef.label}: ${Math.floor(reps/60)}m ${reps%60}s</span>`;
+  else if(exDef.type==='cardio') logText=`${Icons[exDef.icon]} <span>${exDef.label}: ${reps}${exDef.unit}</span>`;
+  else logText=`${Icons[exDef.icon]} <span>${exDef.label}: ${reps} reps${kg>0?' @'+kg+'kg':''}</span>`;
+
+  d.logs.unshift({ id:Math.random().toString(36).substr(2,9), exercise:exDef.id, label:exDef.label, reps, weight:kg, sets, xp:gained, combo, timestamp:Date.now() });
+  if(d.logs.length>100) d.logs.pop();
+
+  if(exDef.type==='cardio') d.totalCardio+=reps; else { d.totalReps+=reps; d.totalWeight+=(kg*sets); }
+  d.lastLogDate=today;
+  checkAchievements(); save(); draw(); selectExercise(exDef.id);
+  document.getElementById('repsInput').value=''; document.getElementById('distInput').value='';
+}
+
+// ════════════════════════════════════════
+// QUESTS SYSTEM LOGISTICS
+// ════════════════════════════════════════
+function checkQuests() {
+  const today = new Date().toDateString();
+  DAILY_QUESTS.forEach(q => {
+    if(!d.questsCompleted[q.id]) {
+      const cur = d.ex?.[q.ex]||0;
+      if(cur >= q.target) {
+        d.questsCompleted[q.id] = true; d.xp += q.reward; save();
+        addXP(0); // Trigger level checking wrapper updates
+        alert(`⚡ DAILY OBJECTIVE LOCKED IN: ${q.name}`);
+      }
+    }
+  });
+}
+
+function renderQuests() {
+  const container = document.getElementById('questList'); const today = new Date().toDateString();
+  if(d.questDate !== today){ d.questDate=today; d.questsCompleted={}; save(); }
+  container.innerHTML = DAILY_QUESTS.map(q=>{
+    const cur = Math.min(d.ex?.[q.ex]||0, q.target); const pct = Math.round((cur/q.target)*100); const done = !!d.questsCompleted[q.id];
+    return `<div class="quest-item${done?' quest-complete':''}">
+      <div class="quest-icon" style="color:${done?'var(--glow)':'var(--gold)'}">${done?Icons.checkCircle:Icons.target}</div>
+      <div class="quest-info">
+        <div class="quest-name">${q.name}</div>
+        <div class="quest-desc">${q.desc} (${Math.round(cur)}/${q.target})</div>
+        <div class="quest-prog-bar"><div class="quest-prog-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="quest-reward">+${q.reward} XP</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// BOSS ENCOUNTER CONTROLLER
+// ════════════════════════════════════════
+function getBossForCurrentRank() { const ri=getRankInfo(d.level); return BOSSES.find(b=>b.rank===ri.letter)||null; }
+
+function checkBoss() {
+  const boss=getBossForCurrentRank(); if(!boss) return;
+  const today=new Date().toDateString(); const prog=(d.bossDayProgress||{})[today]||{};
+  const allDone=boss.tasks.every(t=>(prog[t.ex]||0)>=t.target);
+  if(allDone&&!(d.bossesWon||[]).includes(boss.rank+'-'+today)){
+    d.bossesWon=d.bossesWon||[]; d.bossesWon.push(boss.rank+'-'+today); d.bossesDefeated++; d.xp+=boss.reward; save();
+    setTimeout(()=>showRankUp(getRankInfo(d.level),true,boss),600);
+  }
+}
+
+function renderBoss() {
+  const boss=getBossForCurrentRank(); const el=document.getElementById('bossSection');
+  if(!boss){ el.innerHTML=`<div class="boss-card"><div class="boss-locked"><div class="lock-icon">${Icons.lock}</div>Keep ranking up to unlock Boss Battles!</div></div>`; return; }
+  const today=new Date().toDateString(); const prog=(d.bossDayProgress||{})[today]||{}; const alreadyWon=(d.bossesWon||[]).includes(boss.rank+'-'+today);
+  let totalPct=0;
+  const taskHtml=boss.tasks.map(t=>{
+    const cur=Math.min(prog[t.ex]||0,t.target); totalPct+=cur/t.target; const done=cur>=t.target;
+    return `<div class="boss-task${done?' done':''}">
+      <span class="boss-task-check" style="font-size:15px; color:${done?'var(--glow)':'var(--muted)'};">${done?Icons.checkCircle:Icons.circle}</span>
+      <span>${t.label}</span> <span class="boss-task-prog">${Math.round(cur)}/${t.target}</span>
+    </div>`;
+  }).join('');
+  const hpPct=alreadyWon?0:Math.max(0,100-Math.round((totalPct/boss.tasks.length)*100));
+  el.innerHTML=`<div class="boss-card">
+    <div class="boss-header">
+      <div class="boss-avatar">${Icons[boss.icon]}</div>
+      <div style="flex:1;">
+        <div class="boss-name">${boss.name} [RANK ${boss.rank}]</div>
+        <div class="boss-subtitle">${alreadyWon?'STATUS: OVERLOAD PURGED':'DIRECTIVE RISK: DESTRUCTION IMMINENT'}</div>
+        <div class="boss-hp-bar-outer"><div class="boss-hp-fill" style="width:${hpPct}%"></div></div>
+      </div>
+    </div>
+    <div class="boss-tasks">${taskHtml}</div>
+  </div>`;
+}
+
+// ════════════════════════════════════════
+// PVP SIMULATOR LOGISTICS MATRIX
+// ════════════════════════════════════════
+let pvpState = null;
+function renderPvpOpponents() {
+  const c = document.getElementById('pvpList'); const playerPower = Math.round(d.level * 15 + d.totalReps * 0.2);
+  c.innerHTML = PVP_OPPONENTS.map(o => {
+    const oppPower = Math.round((o.rankIdx * 45 + 50) * o.powerMul);
+    return `<div class="pvp-opponent" onclick="initPvp('${o.id}')">
+      <div class="pvp-opp-avatar">${Icons[o.icon]}</div>
+      <div class="pvp-opp-info"><div class="pvp-opp-name">${o.name}</div><div class="pvp-opp-rank">MATCH RISK SCALE: ${oppPower} CORRELATION</div></div>
+      <button class="pvp-fight-btn">ENGAGE</button>
+    </div>`;
+  }).join('');
+}
+
+function initPvp(id) {
+  const opp = PVP_OPPONENTS.find(o=>o.id===id); if(!opp) return;
+  const pPower = Math.round(d.level*15 + d.totalReps*0.2 + d.rebirths*50);
+  const ePower = Math.round((opp.rankIdx*45 + 50)*opp.powerMul);
+  pvpState = { opp, playerHP:100, enemyHP:100, pPower, ePower, turn:'player', over:false };
+  document.getElementById('pvpPlayerIcon').innerHTML = Icons.user;
+  document.getElementById('pvpEnemyIcon').innerHTML = Icons[opp.icon];
+  document.getElementById('pvpEnemyName').textContent = opp.name;
+  document.getElementById('pvpPlayerPower').textContent = pPower;
+  document.getElementById('pvpEnemyPower').textContent = ePower;
+  document.getElementById('pvpLog').innerHTML = '';
+  document.getElementById('pvpAttackBtn').disabled = false;
+  document.getElementById('pvpSpecialBtn').disabled = false;
+  document.getElementById('pvpCloseBtn').style.display = 'none';
+  updatePvpHP(); document.getElementById('pvpOverlay').classList.add('show');
+  addPvpLog(`⚔️ Simulation loop locked. Target designated: ${opp.name}.`,'event');
+}
+
+function updatePvpHP() {
+  document.getElementById('pvpPlayerHP').style.width = pvpState.playerHP + '%';
+  document.getElementById('pvpEnemyHP').style.width = pvpState.enemyHP + '%';
+  document.getElementById('pvpEnemyHPLabel').textContent = `${pvpState.opp.name} HP`;
+}
+function addPvpLog(text,type) {
+  const el = document.createElement('div'); el.className=`pvp-log-line ${type}`; el.innerHTML=text;
+  const c = document.getElementById('pvpLog'); c.appendChild(el); c.scrollTop = c.scrollHeight;
+}
+
+function pvpAttack() {
+  if(pvpState.over || pvpState.turn!=='player') return;
+  const dmg = Math.round((pvpState.pPower/pvpState.ePower)*14 + Math.random()*8);
+  pvpState.enemyHP = Math.max(0, pvpState.enemyHP - dmg); updatePvpHP();
+  addPvpLog(`⚔️ You deal a structural strike for ${dmg} output points!`,'player');
+  if(pvpState.enemyHP<=0) { pvpWin(); return; }
+  pvpState.turn = 'enemy'; document.getElementById('pvpAttackBtn').disabled=true;
+  setTimeout(pvpEnemyTurn, 700);
+}
+
+function pvpSpecial() {
+  if(pvpState.over || pvpState.turn!=='player') return;
+  if(Math.random()>0.3) {
+    const dmg = Math.round((pvpState.pPower/pvpState.ePower)*28 + Math.random()*12);
+    pvpState.enemyHP = Math.max(0, pvpState.enemyHP - dmg); updatePvpHP();
+    addPvpLog(`💥 CRITICAL DIRECTIVE BURST! ${dmg} output disruption caused!`,'player');
+  } else { addPvpLog(`⚠️ Critical burst execution package collapsed!`,'muted'); }
+  if(pvpState.enemyHP<=0) { pvpWin(); return; }
+  pvpState.turn = 'enemy'; document.getElementById('pvpAttackBtn').disabled=true;
+  setTimeout(pvpEnemyTurn, 700);
+}
+
+function pvpEnemyTurn() {
+  if(pvpState.over) return;
+  const eDmg = Math.round((pvpState.ePower/pvpState.pPower)*12 + Math.random()*8);
+  pvpState.playerHP = Math.max(0, pvpState.playerHP - eDmg); updatePvpHP();
+  addPvpLog(`🤖 ${pvpState.opp.name} unifies a counter-attack for ${eDmg} impact points.`,'enemy');
+  if(pvpState.playerHP<=0) { pvpLose(); return; }
+  pvpState.turn = 'player'; document.getElementById('pvpAttackBtn').disabled=false;
+}
+
+function pvpWin() { pvpState.over=true; addPvpLog(`🏆 TARGET DECONSTRUCTED. VICTORY CONFIRMED!`,'event'); d.pvpWins++; const {gained}=addXP(pvpState.opp.xpWin); addPvpLog(`+${gained} Allocation Experience secured.`,'player'); endPvp(); }
+function pvpLose() { pvpState.over=true; addPvpLog(`💀 CORE SYSTEM FAILURE. DEFEAT LOGGED.`,'enemy'); const {gained}=addXP(pvpState.opp.xpLoss); addPvpLog(`+${gained} Consolidation Experience secured.`,'player'); endPvp(); }
+function endPvp() { save(); draw(); document.getElementById('pvpAttackBtn').disabled=true; document.getElementById('pvpSpecialBtn').disabled=true; document.getElementById('pvpCloseBtn').style.display='inline-block'; }
+function closePvp() { document.getElementById('pvpOverlay').classList.remove('show'); pvpState=null; }
+
+// ════════════════════════════════════════
+// ZONE SANDBOX RENDERING GRID
+// ════════════════════════════════════════
+let cityAnimFrame=null, cityTime=0; const cityBuildings=[], cityDebris=[];
+function initCity() {
+  const canvas=document.getElementById('cityCanvas'); if(!canvas) return;
+  const W=canvas.offsetWidth*window.devicePixelRatio, H=180*window.devicePixelRatio; canvas.width=W; canvas.height=H;
+  cityBuildings.length=0; cityDebris.length=0; const scale=window.devicePixelRatio; const numBuildings=18;
+  for(let i=0;i<numBuildings;i++) {
+    const bw=(W/numBuildings)*(0.7+Math.random()*0.3), bh=(H*0.3)+Math.random()*(H*0.45), x=(W/numBuildings)*i+(W/numBuildings)*0.1;
+    const windows=[]; const wCols=Math.floor(bw/(14*scale)), wRows=Math.floor(bh/(18*scale));
+    for(let r=0;r<wRows;r++) { for(let c=0;c<wCols;c++) { windows.push({on:Math.random()>0.4,r,c}); } }
+    cityBuildings.push({ x, y:H, w:bw, h:bh, hp:100, windows, wCols, wRows, color:`hsl(${120+Math.random()*30},${15+Math.random()*10}%,${8+Math.random()*8}%)` });
+  }
+}
+
+function drawCity() {
+  const canvas=document.getElementById('cityCanvas'); if(!canvas) return;
+  const ctx=canvas.getContext('2d'); const W=canvas.width, H=canvas.height; const sc=window.devicePixelRatio;
+  ctx.clearRect(0,0,W,H); cityTime++; const rankIdx=getRankIdx(d.level); const destruction=Math.min(1,rankIdx/20);
+  const sky=ctx.createLinearGradient(0,0,0,H); const rd=Math.min(1,destruction*2);
+  sky.addColorStop(0,`rgba(${Math.round(5+rd*30)},${Math.round(15-rd*10)},${Math.round(5+rd*5)},1)`);
+  sky.addColorStop(1,`rgba(${Math.round(8+rd*20)},${Math.round(20-rd*15)},${Math.round(8)},1)`);
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  cityBuildings.forEach((b,bi)=>{
+    const bRankThreshold=bi/(cityBuildings.length-1); const isDestroyed=destruction>=bRankThreshold&&destruction>0;
+    let bh=b.h; if(isDestroyed) bh=b.h*0.25;
+    ctx.fillStyle=isDestroyed?`rgba(20,40,20,0.4)`:b.color; ctx.fillRect(b.x,H-bh,b.w,bh);
+    ctx.strokeStyle='rgba(0,255,80,0.04)'; ctx.strokeRect(b.x,H-bh,b.w,bh);
+    if(!isDestroyed){
+      b.windows.forEach(w=>{
+        if(w.on && Math.sin(cityTime*0.005+w.r+w.c)>-0.2){
+          ctx.fillStyle='rgba(0,255,80,0.55)'; ctx.fillRect(b.x+w.c*12*sc+3*sc, H-bh+w.r*16*sc+4*sc, 5*sc, 6*sc);
+        }
+      });
+    }
+  });
+}
+
+// ════════════════════════════════════════
+// RANK UP / CONGRATS ENGINE
+// ════════════════════════════════════════
+function showRankUp(ri,isBoss,bossDef) {
+  const overlay=document.getElementById('rankUpOverlay');
+  if(isBoss){
+    document.getElementById('rupBadge').innerHTML = Icons.trophy; document.getElementById('rupBadge').style.color='var(--gold)';
+    document.getElementById('rupTitle').textContent='BOSS DESTROYED!';
+    document.getElementById('rupSub').innerHTML=`Construct <b>${bossDef.name}</b> liquidated.<br><span style="color:var(--gold)">+${bossDef.reward} XP Generation Infused</span>`;
+  } else {
+    document.getElementById('rupBadge').innerHTML = Icons.crown; document.getElementById('rupBadge').style.color=ri.color;
+    document.getElementById('rupTitle').textContent=`EVOLUTION TO ${ri.letter}${ri.tier}`;
+    document.getElementById('rupSub').textContent=`Combat capabilities re-indexed to Status: ${ri.name}`;
+  }
+  overlay.classList.add('show');
+  for(let i=0;i<40;i++){
+    setTimeout(()=>{
+      const p=document.createElement('div'); p.className='confetti-piece'; p.style.left=Math.random()*100+'vw';
+      p.style.background=isBoss?'var(--gold)':'var(--glow)'; p.style.transform=`scale(${0.4+Math.random()*0.8})`;
+      p.style.animationDuration=1.5+Math.random()*1.5+'s'; document.body.appendChild(p); setTimeout(()=>p.remove(),3000);
+    },i*30);
+  }
+}
+function closeRankUp() { document.getElementById('rankUpOverlay').classList.remove('show'); }
+
+// ════════════════════════════════════════
+// NAVIGATION TABS ARCHITECTURE
+// ════════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active'); btn.classList.add('active');
+  if(name==='achievements'){renderAchievements();renderRankLadder();}
+  if(name==='stats'){renderStats();setTimeout(renderCharts,100);}
+  if(name==='home'){renderQuests();renderBoss();renderPvpOpponents();}
+  if(name==='workout'){renderLogs();}
+}
+
+// ════════════════════════════════════════
+// TELEMETRY LOGS HISTORY STREAM
+// ════════════════════════════════════════
+function renderLogs() {
+  const panel=document.getElementById('logPanel'); if(!d.logs||d.logs.length===0){panel.innerHTML='<div style="padding:16px;text-align:center;color:var(--muted);font-size:12px;">Telemetry stream connection dry. Log assignments above.</div>';return;}
+  panel.innerHTML=d.logs.map(l=>{
+    const timeStr=new Date(l.timestamp).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    return `<div class="log-item"><div class="log-dot"></div><div class="log-text">${Icons[EXERCISES.find(e=>e.id===l.exercise)?.icon||'dumbbell']}<span>${l.label}: ${l.reps} allocations ${l.weight>0?'@ '+l.weight+'kg':''} (Multiplier: ${l.combo}x)</span></div><div class="log-xp">+${l.xp} XP</div><div class="log-time">${timeStr}</div></div>`;
+  }).join('');
+  document.getElementById('historyHeaderSection').textContent=`Historical Sequence Logs (${d.logs.length})`;
+}
+
+// ════════════════════════════════════════
+// ACHIEVEMENTS ENGINE VISUALIZERS
+// ════════════════════════════════════════
+function renderAchievements() {
+  const c=document.getElementById('achievementsGrid');
+  c.innerHTML=ACHIEVEMENTS.map(a=>{
+    const got=d.achievements.includes(a.id);
+    return `<div class="ach-item ${got?'unlocked':'locked'}"><div class="ach-icon">${Icons[a.icon]}</div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div></div>`;
+  }).join('');
+}
+function checkAchievements() {
+  ACHIEVEMENTS.forEach(a=>{ if(!d.achievements.includes(a.id)&&a.check(d)){ d.achievements.push(a.id); alert(`🌟 TRIUMPH SECURED: [${a.name}] - ${a.desc}`); } });
+}
+
+function renderRankLadder() {
+  const c=document.getElementById('rankLadder'); const curIdx=getRankIdx(d.level);
+  c.innerHTML=RANKS.map((r,idx)=>{
+    let statusClass=''; if(idx===curIdx) statusClass='current'; else if(idx<curIdx) statusClass='achieved';
+    return `<div class="rank-ladder-item ${statusClass}"><div class="rl-badge" style="color:${r.color}">${r.letter}${r.tier}</div><div class="rl-info"><div class="rl-name" style="color:${idx===curIdx?r.color:'var(--text)'}">${r.name}</div><div class="rl-lvl">Level requirement: ${r.minLvl}+</div></div></div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// ANALYTICS STATS & DATA VIS INTERFACE
+// ════════════════════════════════════════
+function renderStats() {
+  const ri=getRankInfo(d.level); document.getElementById('statRowRank').textContent=`${ri.letter}${ri.tier} — ${ri.name}`;
+  document.getElementById('statRowLevel').textContent=`LEVEL ${d.level}`; document.getElementById('statRowLogs').textContent=`${d.logs.length} Submissions`;
+  document.getElementById('statRowStreak').textContent=`${d.streak} Days Continuous`; document.getElementById('statRowCombo').textContent=`${d.maxCombo}x Multiplier`;
+  document.getElementById('statRowPvp').textContent=`${d.pvpWins} Clears`; document.getElementById('statRowBosses').textContent=`${d.bossesDefeated} Expelled`;
+  document.getElementById('statRowRebirths').textContent=`${d.rebirths} Cycles`;
+}
+
+let chartW=null, chartE=null;
+function renderCharts() {
+  const ctxW=document.getElementById('chartWeekly').getContext('2d');
+  const labelsW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const dataW=labelsW.map(l=>d.weeklyXP[l]||0);
+  if(chartW) chartW.destroy();
+  chartW=new Chart(ctxW,{type:'line',data:{labels:labelsW,datasets:[{label:'XP Burst',data:dataW,borderColor:'#00ff50',backgroundColor:'rgba(0,255,80,0.05)',fill:true,tension:0.3,borderWidth:2,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,255,80,0.03)'},ticks:{color:'#4a6b4a',font:{size:9}}},y:{grid:{color:'rgba(0,255,80,0.03)'},ticks:{color:'#4a6b4a',font:{size:9}}}}}});
+
+  const ctxE=document.getElementById('chartExercise').getContext('2d');
+  const labelsE=EXERCISES.map(e=>e.label);
+  const dataE=EXERCISES.map(e=>d.ex?.[e.id]||0);
+  if(chartE) chartE.destroy();
+  chartE=new Chart(ctxE,{type:'bar',data:{labels:labelsE,datasets:[{data:dataE,backgroundColor:['#00ff50','#00e5ff','#f5c842','#ff3a3a','#b040ff'],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#4a6b4a',font:{size:9}}},y:{grid:{color:'rgba(0,255,80,0.03)'},ticks:{color:'#4a6b4a',font:{size:9}}}}}});
+}
+
+// ════════════════════════════════════════
+// REBIRTH PROTOCOLS IMPLEMENTATION
+// ════════════════════════════════════════
+function executeRebirth() {
+  if(d.level < 40) { alert('System evolution lock active. Level 40 capacity required for Rebirth initialization.'); return; }
+  if(!confirm('CONFIRM EXTREME METRIC RESET: This directive triggers a global cycle reset for your Level and XP metrics. In exchange, your account profile earns 1 permanent Rebirth Star and unlocks a permanent +50% base XP integration rate. Propose activation?')) return;
+  d.rebirths++; d.level = 1; d.xp = 0; d.rebirthActive = true; save(); draw();
+  alert('🌟 SYSTEM REBIRTH INITIALIZED SUCCESSFULLY. BASE MATRIX RESET TO PROTOCOL ONE.');
+}
+
+// ════════════════════════════════════════
+// DANGER DIRECTIVE: DELETE ALL PROGRESS
+// ════════════════════════════════════════
+function deleteAllProgress() {
+  if (!confirm("⚠️ FINAL SYSTEM WARNING ⚠️\n\nYou are about to execute a complete core purge. This will wipe all metrics, operational levels, logs, triumphs, and caches. This action cannot be undone.\n\nDo you want to proceed?")) {
+    return;
+  }
+  if (!confirm("🚨 SECONDARY AUTHENTICATION REQUIRED 🚨\n\nAre you absolutely sure you want to delete all progress? This is your final option to abort.")) {
+    return;
+  }
+  
+  // Clear persistent cache
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch(e){}
+  setCookie(SAVE_KEY + '_core', '', -1);
+  
+  // Reset runtime state database variables
+  d = defaultState();
+  save();
+  
+  // Hard refresh rendering pipeline elements back to index default parameters
+  draw();
+  selectExercise(EXERCISES[0].id);
+  switchTab('home', document.querySelectorAll('.tab-btn')[0]);
+  
+  alert("🌌 CORE SYSTEM PURGED. All metric history has been wiped to default baseline.");
+}
+
+// ════════════════════════════════════════
+// MASTER SCREEN CANVAS DRAW LAYER
+// ════════════════════════════════════════
+function draw() {
+  // Level & Core HUD computations
+  document.getElementById('levelText').textContent=`LEVEL ${d.level}`;
+  const ri=getRankInfo(d.level); document.getElementById('rankBadge').textContent=ri.letter+ri.tier;
+  document.getElementById('rankTitle').textContent=ri.name;
+  document.getElementById('rankBadge').style.color=ri.color;
+  document.documentElement.style.setProperty('--rank-color', ri.color);
+
+  // Handle Rebirth stars display formatting
+  let starStr=''; for(let i=0;i<d.rebirths;i++) starStr+='★';
+  document.getElementById('rebirthStars').textContent=starStr;
+
+  // Rebirth visual checks
+  if (d.level >= 40) {
+    document.getElementById('rebirthBanner').classList.add('visible');
+    document.getElementById('rebirthCount').textContent = `Sub-Orbital Cycles Completed: ${d.rebirths} (+${d.rebirths * 50}% Rate)`;
+  } else {
+    document.getElementById('rebirthBanner').classList.remove('visible');
+  }
+
+  // Progress Bar computations
+  const req=xpNeeded(d.level); const pct=Math.min(100,Math.round((d.xp/req)*100));
+  document.getElementById('xpLabel').textContent=`${d.xp} / ${req} XP`;
+  document.getElementById('xpBarFill').style.width=pct+'%';
+
+  // Dynamic Streak Badge Injection
+  const sb=d.streak>0? `${Icons.flame} <span>${d.streak} DAY OPERATION CONTINUUM</span>` : `${Icons.flame} <span>INITIALIZE MATRIX LOOP</span>`;
+  document.getElementById('streakBadge').innerHTML=sb;
+
+  // Direct Core Display Elements
+  document.getElementById('statWeight').textContent=d.totalWeight+'kg';
+  document.getElementById('statReps').textContent=d.totalReps;
+  document.getElementById('statCardio').innerHTML=parseFloat((d.totalCardio).toFixed(2))+'<span style="font-size:10px">km</span>';
+
+  // Visual Sandbox Labels Setup
+  const rankIdx=getRankIdx(d.level); const destPct=Math.round(Math.min(100,rankIdx/20*100));
+  document.getElementById('cityRankLabel').textContent=`${ri.letter+ri.tier} — Infrastructure Cleared: ${destPct}%`;
+
+  renderQuests(); renderBoss(); renderPvpOpponents(); drawCity();
+}
+
+// ════════════════════════════════════════
+// RUNTIME INITIALIZATION BLOCK
+// ════════════════════════════════════════
+window.addEventListener('resize', () => { initCity(); if(document.getElementById('tab-stats').classList.contains('active')) renderCharts(); });
+initCity(); checkQuests(); checkBoss(); checkAchievements(); draw();
+
+// Re-sync cookie every 5 minutes as a heartbeat backup
+setInterval(() => setCookie(SAVE_KEY + '_core', JSON.stringify(coreSave(d))), 300000);
+
+// Setup exercise tab elements
+const tabsContainer = document.getElementById('exerciseTabs');
+tabsContainer.innerHTML = EXERCISES.map((e,idx) => `
+  <div class="ex-tab${idx===0?' selected':''}" id="tab-ex-${e.id}" onclick="selectExercise('${e.id}')">
+    <div class="et-icon">${Icons[e.icon]}</div>
+    <div>${e.label}</div>
+  </div>
+`).join('');
+
+// Boot the default selection configuration setup parameters
+selectExercise(EXERCISES[0].id);
+</script>
+
+</body>
+</html>
